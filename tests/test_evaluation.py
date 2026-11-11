@@ -1,6 +1,8 @@
 import numpy as np
 
+from conftest import make_people
 from synthanon.data import clean_data, detect_column_types, split_data
+from synthanon.privacy import dcr, membership_attack
 from synthanon.similarity import column_tests, correlation_difference
 
 
@@ -22,3 +24,26 @@ def test_shuffled_column_changes_correlation(people):
     broken = train.copy()
     broken["dochod"] = np.random.default_rng(1).permutation(broken["dochod"].values)
     assert correlation_difference(train, broken, types) > 0.3
+
+
+def test_dcr_of_copy_is_zero(people):
+    train, holdout, types = prepared(people)
+    result = dcr(train, train.copy(), holdout, types)
+    assert result["DCR_syntetyczne"] == 0
+    assert result["kopie_proc"] == 100
+
+
+def test_attack_detects_copied_data(people):
+    # Kontrola poprawności: "generator", który kopiuje dane uczące, musi zostać wykryty.
+    train, holdout, types = prepared(people)
+    result = membership_attack(train, train.copy(), holdout, types)
+    assert result["MIA_AUC"] > 0.9
+
+
+def test_attack_on_independent_data_is_random(people):
+    # Dane "syntetyczne" z innej próby tej samej populacji: nie zawierają nikogo
+    # ze zbioru uczącego, więc atak nie powinien działać lepiej niż zgadywanie.
+    train, holdout, types = prepared(people)
+    independent, _ = clean_data(make_people(seed=99), ["imie", "pesel"])
+    result = membership_attack(train, independent, holdout, types)
+    assert result["MIA_AUC"] < 0.7
