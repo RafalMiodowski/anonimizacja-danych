@@ -1,0 +1,1 @@
+# Anonimizacja danych przez generowanie danych syntetycznych
