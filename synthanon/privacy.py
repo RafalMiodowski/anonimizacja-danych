@@ -10,7 +10,7 @@ from sklearn.neighbors import NearestNeighbors
 from synthanon.data import NUMERICAL
 
 COPY_TOLERANCE = 1e-6  # odległość mniejsza od tej wartości oznacza kopię rekordu
-
+TOP_CATEGORIES = 30
 
 def encode(frames: list, types: dict, reference: pd.DataFrame) -> list:
     """Zamienia tabele na liczby, żeby można było liczyć odległości.
@@ -27,7 +27,11 @@ def encode(frames: list, types: dict, reference: pd.DataFrame) -> list:
 
     joined = pd.concat(frames, keys=range(len(frames)))
     num_part = ((joined[numeric].fillna(median) - low) / span).astype(float)
-    cat_part = pd.get_dummies(joined[categorical].astype(str), dtype=float)
+    cats = joined[categorical].astype(str)
+    for col in categorical:
+        top = reference[col].astype(str).value_counts().index[:TOP_CATEGORIES]
+        cats[col] = cats[col].where(cats[col].isin(top), "inne")
+    cat_part = pd.get_dummies(cats, dtype=float)
     encoded = pd.concat([num_part, cat_part], axis=1)
     return [encoded.xs(i).values for i in range(len(frames))]
 

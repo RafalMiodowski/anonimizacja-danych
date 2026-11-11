@@ -1,0 +1,8 @@
+[server]
+maxUploadSize = 1000  # MB, domyślnie Streamlit przyjmuje tylko 200 MB
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#2e7d6b"

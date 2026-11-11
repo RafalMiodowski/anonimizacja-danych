@@ -15,13 +15,14 @@ from synthanon.privacy import privacy_summary
 from synthanon.similarity import similarity_summary
 
 
-def prepare(df: pd.DataFrame, drop_columns: list, seed: int = 42) -> dict:
-    """Czyszczenie, wykrycie typów i podział 70/30."""
-    clean, report = clean_data(df, drop_columns)
+def prepare(df: pd.DataFrame, drop_columns: list, seed: int = 42,
+            max_rows: int = None, train_size: float = 0.7) -> dict:
+    """Czyszczenie (z ewentualną próbką), wykrycie typów i podział na zbiór uczący i kontrolny."""
+    clean, report = clean_data(df, drop_columns, max_rows, seed)
+    report["podzial_uczacy_proc"] = round(train_size * 100)
     types = detect_column_types(clean)
-    train, holdout = split_data(clean, seed=seed)
+    train, holdout = split_data(clean, train_size=train_size, seed=seed)
     return {"train": train, "holdout": holdout, "types": types, "raport": report}
-
 
 def evaluate_algorithm(name: str, prepared: dict, params: dict, seed: int = 42) -> dict:
     """Uczy jeden algorytm i ocenia jego dane syntetyczne."""
@@ -42,14 +43,14 @@ def comparison_table(results: dict) -> pd.DataFrame:
         sim, priv = r["podobienstwo"], r["prywatnosc"]
         rows.append({
             "algorytm": name,
-            "średnia KS (mniej = lepiej)": sim["srednia_KS"],
-            "zgodne kategorie % (więcej = lepiej)": sim["zgodne_kategorie_proc"],
-            "różnica korelacji (mniej = lepiej)": sim["roznica_korelacji"],
+            "średnia KS": sim["srednia_KS"],
+            "zgodne kategorie [%]": sim["zgodne_kategorie_proc"],
+            "różnica korelacji": sim["roznica_korelacji"],
             "DCR syntetyczne": priv["DCR_syntetyczne"],
             "DCR kontrolne": priv["DCR_kontrolne"],
-            "kopie rekordów %": priv["kopie_proc"],
-            "AUC ataku MIA (0,5 = najlepiej)": priv["MIA_AUC"],
-            "czas trenowania [s]": r["czas_s"],
+            "kopie [%]": priv["kopie_proc"],
+            "AUC ataku MIA": priv["MIA_AUC"],
+            "czas uczenia [s]": r["czas_s"],
         })
     return pd.DataFrame(rows).set_index("algorytm")
 
