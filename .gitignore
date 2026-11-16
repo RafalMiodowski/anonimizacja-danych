@@ -6,3 +6,4 @@ data/*
 wyniki/
 .vscode/
 Thumbs.db
+.pytest_tmp/
