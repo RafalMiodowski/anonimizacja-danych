@@ -1,0 +1,11 @@
+# Biblioteki potrzebne do uruchomienia aplikacji (wersje po testach).
+# PyTorch z obsługą GPU instaluje się osobno, patrz README.
+sdv==2.1.0
+torch==2.11.0
+numpy==2.5.4
+pandas==2.3.3
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+streamlit==1.66.1
+pyarrow==25.0.1  # wersja 26 jest blokowana przez Smart App Control w Windows

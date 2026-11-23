@@ -1,0 +1,3 @@
+# Biblioteki potrzebne do uruchomienia testów.
+-r requirements.txt
+pytest==9.2.0
