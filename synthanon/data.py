@@ -10,7 +10,6 @@ from sklearn.model_selection import train_test_split
 NUMERICAL = "liczbowa"
 CATEGORICAL = "kategoryczna"
 
-# Słowa w nazwie kolumny, które wskazują na identyfikator bezpośredni.
 # Słowa w nazwie kolumny, które wskazują na identyfikator bezpośredni (PL i EN).
 IDENTIFIER_WORDS = [
     # polskie
@@ -22,7 +21,9 @@ IDENTIFIER_WORDS = [
     "postal", "ssn", "passport", "iban", "ip",
 ]
 MAX_TEXT_CATEGORIES = 100  # kolumna tekstowa z większą liczbą wartości to np. data lub opis
-ENCODINGS = ["utf-8", "cp1250", "latin-1"]  # kolejno próbowane kodowania znaków
+ENCODINGS = ["utf-8", "cp1250", "latin-1"]  # kolejno próbowane; latin-1 odczyta każdy plik
+DECIMAL_COMMA = re.compile(r"^-?\d+(,\d+)?$")  # liczba zapisana z przecinkiem, np. 1234,56
+MIN_ROWS = 20  # mniej rekordów nie wystarczy do podziału i oceny prywatności
 
 
 def load_csv(file) -> pd.DataFrame:
@@ -47,6 +48,17 @@ def load_csv(file) -> pd.DataFrame:
     df = pd.read_csv(io.StringIO(text), sep=separator, na_values=["?", ""],
                      skipinitialspace=True, low_memory=False)
     df.columns = [str(c).strip() for c in df.columns]
+    return fix_decimal_comma(df)
+
+def fix_decimal_comma(df: pd.DataFrame) -> pd.DataFrame:
+    """Zamienia na liczby kolumny tekstowe z przecinkiem dziesiętnym (np. CSV z polskiego Excela)."""
+    for col in df.columns:
+        if pd.api.types.is_numeric_dtype(df[col]):
+            continue
+        values = df[col].dropna().astype(str).str.strip()
+        if len(values) > 0 and values.str.match(DECIMAL_COMMA).all() and values.str.contains(",").any():
+            df[col] = pd.to_numeric(df[col].astype(str).str.strip().str.replace(",", "."),
+                                    errors="coerce")
     return df
 
 
@@ -62,7 +74,8 @@ def detect_column_types(df: pd.DataFrame) -> dict:
 
 def column_words(name) -> list:
     """Dzieli nazwę kolumny na słowa: "CustomerId", "first_name", "ZIP Code" itp."""
-    name = re.sub(r"([a-z])([A-Z])", r"\1_\2", str(name))  # CustomerId -> Customer_Id
+    name = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", str(name))  # IPAddress -> IP_Address
+    name = re.sub(r"([a-z])([A-Z])", r"\1_\2", name)  # CustomerId -> Customer_Id
     return [w for w in re.split(r"[^0-9a-ząćęłńóśźż]+", name.lower()) if w]
 
 def detect_identifiers(df: pd.DataFrame) -> dict:
@@ -119,5 +132,7 @@ def clean_data(df: pd.DataFrame, drop_columns: list, max_rows: int = None,
 
 def split_data(df: pd.DataFrame, train_size: float = 0.7, seed: int = 42) -> tuple:
     """Dzieli dane na zbiór uczący i kontrolny."""
+    if len(df) < MIN_ROWS:
+        raise ValueError(f"Za mało rekordów po czyszczeniu ({len(df)}), potrzeba co najmniej {MIN_ROWS}.")
     train, holdout = train_test_split(df, train_size=train_size, random_state=seed)
     return train.reset_index(drop=True), holdout.reset_index(drop=True)

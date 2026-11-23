@@ -74,3 +74,15 @@ def test_english_column_names_are_recognised():
     found = detect_identifiers(df)
     assert {"CustomerId", "Surname", "first_name", "E-mail"} <= set(found)
     assert "Age" not in found and "CreditCard" not in found
+
+
+
+def test_decimal_comma_from_polish_excel():
+    df = load_csv(io.BytesIO("saldo;wiek\n1234,56;30\n99,5;41\n".encode("cp1250")))
+    assert df["saldo"].tolist() == [1234.56, 99.5]
+
+
+def test_too_few_rows_raises():
+    import pytest
+    with pytest.raises(ValueError):
+        split_data(pd.DataFrame({"a": range(5)}))

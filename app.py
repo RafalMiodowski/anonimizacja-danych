@@ -65,11 +65,14 @@ if page == "1. Dane":
         max_rows = c2.number_input("Maks. liczba wierszy", 1000, 1_000_000, 50_000, step=1000)
 
         if st.button("Przygotuj dane", type="primary"):
-            state.prepared = prepare(df, drop, seed=int(seed), max_rows=int(max_rows),
-                                     train_size=train_pct / 100)
-            state.seed = int(seed)
-            state.name = file.name.rsplit(".", 1)[0]
-            state.pop("results", None)
+            try:
+                state.prepared = prepare(df, drop, seed=int(seed), max_rows=int(max_rows),
+                                         train_size=train_pct / 100)
+                state.seed = int(seed)
+                state.name = file.name.rsplit(".", 1)[0]
+                state.pop("results", None)
+            except ValueError as error:
+                st.error(str(error))
         if "prepared" in state:
             p = state.prepared
             st.success(f"Gotowe. Zbiór uczący: {len(p['train'])}, "
