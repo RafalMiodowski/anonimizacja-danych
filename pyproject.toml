@@ -1,3 +1,9 @@
+[project]
+name = "synth-anon"
+version = "1.0.0"
+description = "Anonimizacja danych tabelarycznych za pomocą danych syntetycznych"
+readme = "README.md"
+requires-python = ">=3.13"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
