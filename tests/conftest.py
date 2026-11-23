@@ -5,7 +5,11 @@ import pandas as pd
 import pytest
 
 
-def make_people(n=400, seed=0):
+def make_people(n: int = 400, seed: int = 0) -> pd.DataFrame:
+    """Tabela sztucznych osób: dwa identyfikatory (imie, pesel) i cztery zwykłe kolumny.
+
+    Dochód zależy od wieku, żeby można było sprawdzić zachowanie korelacji.
+    """
     rng = np.random.default_rng(seed)
     age = rng.integers(18, 80, n)
     return pd.DataFrame({
@@ -19,5 +23,6 @@ def make_people(n=400, seed=0):
 
 
 @pytest.fixture
-def people():
+def people() -> pd.DataFrame:
+    """400 sztucznych osób do testów."""
     return make_people()

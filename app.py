@@ -9,6 +9,7 @@ import streamlit as st
 from synthanon.data import NUMERICAL, detect_column_types, detect_identifiers, load_csv
 from synthanon.experiment import comparison_table, evaluate_algorithm, prepare, save_results
 from synthanon.generators import ALGORITHMS, DEFAULT_PARAMS
+from synthanon.privacy import MIN_ATTACK_RECORDS
 
 MAX_SEED = 2**32 - 1  # największe ziarno, które przyjmują numpy i scikit-learn
 CTGAN_PAC = 10  # CTGAN wymaga rozmiaru batcha podzielnego przez tę liczbę

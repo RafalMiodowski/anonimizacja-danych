@@ -12,8 +12,10 @@ ALPHA = 0.05  # poziom istotności testów
 def ks_test(real: pd.Series, synth: pd.Series) -> tuple[float, float]:
     """Test Kołmogorowa-Smirnowa dla kolumny liczbowej. Zwraca statystykę i p."""
     real, synth = real.dropna(), synth.dropna()
-    if len(real) == 0 or len(synth) == 0:  # brak wartości do porównania
+    if len(real) == 0:  # brak wartości rzeczywistych: nie ma z czym porównać
         return float("nan"), float("nan")
+    if len(synth) == 0:  # generator nie wytworzył żadnej wartości: największa różnica
+        return 1.0, 0.0
     result = ks_2samp(real, synth)
     return float(result.statistic), float(result.pvalue)
 
@@ -52,7 +54,9 @@ def correlation_difference(real: pd.DataFrame, synth: pd.DataFrame, types: dict)
     numeric = [c for c, t in types.items() if t == NUMERICAL]
     if len(numeric) < 2:
         return float("nan")
-    diff = (real[numeric].corr() - synth[numeric].corr()).abs().fillna(0)
+    # Stała kolumna nie ma korelacji (NaN). Liczymy ją jako 0, żeby taka kolumna
+    # w danych syntetycznych zwiększała różnicę, a nie ją ukrywała.
+    diff = (real[numeric].corr().fillna(0) - synth[numeric].corr().fillna(0)).abs()
     # bierzemy tylko pary nad przekątną, żeby każdą parę liczyć raz
     upper = diff.values[np.triu_indices(len(numeric), k=1)]
     return float(upper.mean())

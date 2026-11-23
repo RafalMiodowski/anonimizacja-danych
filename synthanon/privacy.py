@@ -11,9 +11,11 @@ from synthanon.data import NUMERICAL
 
 COPY_TOLERANCE = 1e-6  # odległość mniejsza od tej wartości oznacza kopię rekordu
 TOP_CATEGORIES = 30  # rzadsze kategorie łączymy w jedną „inne”
+MIN_ATTACK_RECORDS = 100  # przy mniejszym zbiorze kontrolnym wynik ataku byłby przypadkowy
 
 
-def encode(frames: list[pd.DataFrame], types: dict, reference: pd.DataFrame) -> list[np.ndarray]:
+def encode(frames: list[pd.DataFrame], types: dict,
+           reference: pd.DataFrame) -> list[np.ndarray]:
     """Zamienia tabele na liczby, żeby można było liczyć odległości.
 
     Kolumny liczbowe skalujemy do przedziału [0, 1] według zakresu z danych
@@ -65,7 +67,8 @@ def dcr(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: 
     }
 
 
-def membership_attack(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: dict, seed: int = 42) -> dict:
+def membership_attack(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame,
+                      types: dict, seed: int = 42) -> dict:
     """Symulowany atak wnioskowania o przynależności rekordu do zbioru (MIA).
 
     Atakujący ma dane syntetyczne i rekordy, o które pyta. Dla każdego rekordu
@@ -74,6 +77,8 @@ def membership_attack(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.Data
     były w zbiorze uczącym (członkowie), od rekordów kontrolnych.
     """
     n = min(len(holdout), len(train), 2000)
+    if n < MIN_ATTACK_RECORDS:  # za mało rekordów, żeby wynik coś znaczył
+        return {"MIA_AUC": float("nan"), "MIA_dokladnosc": float("nan")}
     members = train.sample(n, random_state=seed)
     non_members = holdout.sample(n, random_state=seed)
     candidates = pd.concat([members, non_members])
@@ -94,7 +99,8 @@ def membership_attack(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.Data
     }
 
 
-def privacy_summary(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: dict, seed: int = 42) -> dict:
+def privacy_summary(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame,
+                    types: dict, seed: int = 42) -> dict:
     """Wszystkie miary prywatności razem."""
     result = dcr(train, synth, holdout, types)
     result.update(membership_attack(train, synth, holdout, types, seed))
