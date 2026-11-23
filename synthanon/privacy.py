@@ -10,9 +10,10 @@ from sklearn.neighbors import NearestNeighbors
 from synthanon.data import NUMERICAL
 
 COPY_TOLERANCE = 1e-6  # odległość mniejsza od tej wartości oznacza kopię rekordu
-TOP_CATEGORIES = 30
+TOP_CATEGORIES = 30  # rzadsze kategorie łączymy w jedną „inne”
 
-def encode(frames: list, types: dict, reference: pd.DataFrame) -> list:
+
+def encode(frames: list[pd.DataFrame], types: dict, reference: pd.DataFrame) -> list[np.ndarray]:
     """Zamienia tabele na liczby, żeby można było liczyć odległości.
 
     Kolumny liczbowe skalujemy do przedziału [0, 1] według zakresu z danych
@@ -31,7 +32,10 @@ def encode(frames: list, types: dict, reference: pd.DataFrame) -> list:
     for col in categorical:
         top = reference[col].astype(str).value_counts().index[:TOP_CATEGORIES]
         cats[col] = cats[col].where(cats[col].isin(top), "inne")
-    cat_part = pd.get_dummies(cats, dtype=float)
+    if categorical:
+        cat_part = pd.get_dummies(cats, dtype=float)
+    else:  # zbiór bez kolumn kategorycznych
+        cat_part = pd.DataFrame(index=joined.index)
     encoded = pd.concat([num_part, cat_part], axis=1)
     return [encoded.xs(i).values for i in range(len(frames))]
 
@@ -43,7 +47,7 @@ def nearest_distances(points: np.ndarray, data: np.ndarray, k: int = 1) -> np.nd
     return distances
 
 
-def dcr(train, synth, holdout, types: dict) -> dict:
+def dcr(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: dict) -> dict:
     """Odległość do najbliższego rekordu (DCR).
 
     Porównujemy, jak blisko rekordów uczących leżą rekordy syntetyczne
@@ -61,7 +65,7 @@ def dcr(train, synth, holdout, types: dict) -> dict:
     }
 
 
-def membership_attack(train, synth, holdout, types: dict, seed: int = 42) -> dict:
+def membership_attack(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: dict, seed: int = 42) -> dict:
     """Symulowany atak wnioskowania o przynależności rekordu do zbioru (MIA).
 
     Atakujący ma dane syntetyczne i rekordy, o które pyta. Dla każdego rekordu
@@ -90,7 +94,7 @@ def membership_attack(train, synth, holdout, types: dict, seed: int = 42) -> dic
     }
 
 
-def privacy_summary(train, synth, holdout, types: dict, seed: int = 42) -> dict:
+def privacy_summary(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: dict, seed: int = 42) -> dict:
     """Wszystkie miary prywatności razem."""
     result = dcr(train, synth, holdout, types)
     result.update(membership_attack(train, synth, holdout, types, seed))

@@ -4,6 +4,7 @@ import random
 import time
 
 import numpy as np
+import pandas as pd
 import torch
 from sdv.metadata import Metadata
 from sdv.single_table import (CTGANSynthesizer, GaussianCopulaSynthesizer,
@@ -23,7 +24,7 @@ ALGORITHMS = {
 DEFAULT_PARAMS = {
     "Gaussian Copula": {"default_distribution": "beta"},
     "CTGAN": {"epochs": 300, "batch_size": 500, "enable_gpu": True},
-    "TVAE": {"epochs": 300, "batch_size": 500},
+        "TVAE": {"epochs": 300, "batch_size": 500, "enable_gpu": True},
 }
 
 
@@ -34,20 +35,16 @@ def set_seed(seed: int):
     torch.manual_seed(seed)
 
 
-def build_metadata(df, types: dict) -> Metadata:
+def build_metadata(df: pd.DataFrame, types: dict) -> Metadata:
     """Opis tabeli dla SDV z typami kolumn ustawionymi przez nas, a nie zgadywanymi."""
-    metadata = Metadata.detect_from_dataframes({TABLE: df})
-    # SDV potrafi uznać kolumnę o unikalnych liczbach za klucz główny. Nie chcemy tego.
-    if metadata.tables[TABLE].primary_key is not None:
-        metadata.remove_primary_key(table_name=TABLE)
-    for col, col_type in types.items():
-        sdtype = "numerical" if col_type == NUMERICAL else "categorical"
-        metadata.update_column(col, table_name=TABLE, sdtype=sdtype)
-    return metadata
+    columns = {}
+    for col in df.columns:
+        sdtype = "numerical" if types[col] == NUMERICAL else "categorical"
+        columns[col] = {"sdtype": sdtype}
+    return Metadata.load_from_dict({"tables": {TABLE: {"columns": columns}}})
 
 
-def train_and_generate(name: str, train, types: dict, params: dict = None,
-                       seed: int = 42) -> tuple:
+def train_and_generate(name: str, train: pd.DataFrame, types: dict, params: dict | None = None, seed: int = 42) -> tuple:
     """Uczy wybrany algorytm na zbiorze uczącym i generuje tyle samo rekordów.
 
     Zwraca dane syntetyczne i czas trenowania w sekundach.
@@ -57,9 +54,11 @@ def train_and_generate(name: str, train, types: dict, params: dict = None,
     set_seed(seed)
     model = ALGORITHMS[name](build_metadata(train, types), **all_params)
 
-    start = time.time()
+    start = time.perf_counter()
     model.fit({TABLE: train})
-    fit_seconds = time.time() - start
+    fit_seconds = time.perf_counter() - start
+    # SDV generuje rekordy z własnym, stałym ziarnem. Podajemy mu nasze.
+    model._set_random_state(seed)
 
     synthetic = model.sample(num_rows=len(train))
     if isinstance(synthetic, dict):  # SDV 2.x zwraca słownik tabel

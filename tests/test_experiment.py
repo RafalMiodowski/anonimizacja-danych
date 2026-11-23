@@ -1,3 +1,6 @@
+import json
+import pandas as pd
+
 from synthanon.experiment import comparison_table, evaluate_algorithm, prepare, save_results
 
 
@@ -30,3 +33,13 @@ def test_messy_csv_runs_end_to_end(people, tmp_path):
 def test_user_can_change_split(people):
     prepared = prepare(people, ["imie", "pesel"], train_size=0.8)
     assert len(prepared["train"]) == 320 and len(prepared["holdout"]) == 80
+
+def test_metrics_json_has_no_nan(tmp_path):
+    # jedna kolumna liczbowa, więc różnicy korelacji nie da się policzyć
+    df = pd.DataFrame({"x": [i * 1.5 for i in range(100)], "k": ["a", "b"] * 50})
+    prepared = prepare(df, [])
+    results = {"Gaussian Copula": evaluate_algorithm("Gaussian Copula", prepared, {})}
+    folder = save_results(results, comparison_table(results), {}, "test", folder=tmp_path)
+    text = (folder / "metryki.json").read_text(encoding="utf-8")
+    assert "NaN" not in text
+    assert json.loads(text)["Gaussian Copula"]["różnica korelacji"] is None

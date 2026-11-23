@@ -9,13 +9,16 @@ from synthanon.data import NUMERICAL
 ALPHA = 0.05  # poziom istotności testów
 
 
-def ks_test(real: pd.Series, synth: pd.Series) -> tuple:
+def ks_test(real: pd.Series, synth: pd.Series) -> tuple[float, float]:
     """Test Kołmogorowa-Smirnowa dla kolumny liczbowej. Zwraca statystykę i p."""
-    result = ks_2samp(real.dropna(), synth.dropna())
+    real, synth = real.dropna(), synth.dropna()
+    if len(real) == 0 or len(synth) == 0:  # brak wartości do porównania
+        return float("nan"), float("nan")
+    result = ks_2samp(real, synth)
     return float(result.statistic), float(result.pvalue)
 
 
-def chi2_test(real: pd.Series, synth: pd.Series) -> tuple:
+def chi2_test(real: pd.Series, synth: pd.Series) -> tuple[float, float]:
     """Test chi-kwadrat dla kolumny kategorycznej na tabeli liczebności kategorii."""
     real = real.astype(str)
     synth = synth.astype(str)

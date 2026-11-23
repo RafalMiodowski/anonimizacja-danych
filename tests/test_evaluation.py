@@ -1,9 +1,10 @@
 import numpy as np
+import pandas as pd
 
 from conftest import make_people
 from synthanon.data import clean_data, detect_column_types, split_data
-from synthanon.privacy import dcr, membership_attack
-from synthanon.similarity import column_tests, correlation_difference
+from synthanon.privacy import dcr, encode, membership_attack
+from synthanon.similarity import column_tests, correlation_difference, ks_test
 
 
 def prepared(people):
@@ -47,3 +48,12 @@ def test_attack_on_independent_data_is_random(people):
     independent, _ = clean_data(make_people(seed=99), ["imie", "pesel"])
     result = membership_attack(train, independent, holdout, types)
     assert result["MIA_AUC"] < 0.7
+
+def test_ks_empty_column_returns_nan():
+    statistic, p_value = ks_test(pd.Series([1.0, 2.0]), pd.Series([None, None], dtype=float))
+    assert np.isnan(statistic) and np.isnan(p_value)
+    
+def test_encode_without_categorical_columns():
+    df = pd.DataFrame({"a": np.arange(40.0)})
+    encoded, = encode([df], {"a": "liczbowa"}, df)
+    assert encoded.shape == (40, 1)

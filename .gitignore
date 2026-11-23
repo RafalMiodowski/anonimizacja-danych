@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 data/*
 !data/.gitkeep
+!data/przyklad.csv
 wyniki/
 .vscode/
 Thumbs.db
