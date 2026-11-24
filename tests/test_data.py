@@ -89,3 +89,12 @@ def test_split_70_30(people):
 def test_too_few_rows_raises():
     with pytest.raises(ValueError):
         split_data(pd.DataFrame({"a": range(5)}))
+
+def test_empty_file_gives_clear_message():
+    with pytest.raises(ValueError, match="pusty"):
+        load_csv(io.BytesIO(b""))
+
+
+def test_removing_all_columns_gives_clear_message(people):
+    with pytest.raises(ValueError, match="wszystkie kolumny"):
+        clean_data(people, list(people.columns))

@@ -35,6 +35,8 @@ def load_csv(file) -> pd.DataFrame:
             raw = f.read()
     if isinstance(raw, str):
         raw = raw.encode("utf-8")
+    if not raw.strip():
+        raise ValueError("Plik jest pusty.")
     for encoding in ENCODINGS:
         try:
             text = raw.decode(encoding)
@@ -111,6 +113,8 @@ def clean_data(df: pd.DataFrame, drop_columns: list, max_rows: int = None,
     """
     rows_before = len(df)
     df = df.drop(columns=drop_columns)
+    if df.shape[1] == 0:
+        raise ValueError("Usunięto wszystkie kolumny. Zostaw co najmniej jedną kolumnę z danymi.")
     empty_columns = [c for c in df.columns if df[c].isna().all()]
     df = df.drop(columns=empty_columns).dropna(how="all")
     rows_after_empty = len(df)

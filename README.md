@@ -71,7 +71,7 @@ python -m streamlit run app.py
 Aplikacja otworzy się w przeglądarce pod adresem http://localhost:8501.
 Dane nie są nigdzie wysyłane, wszystko liczy się na tym komputerze.
 
-Na początek można użyć pliku `data/przyklad.csv`. Jest w nim 400 wymyślonych
+Na początek można użyć pliku `data/przyklad.csv`. Jest w nim 2000 wymyślonych
 osób. Kolumny `imie` i `pesel` aplikacja zaproponuje do usunięcia.
 
 ## Docker

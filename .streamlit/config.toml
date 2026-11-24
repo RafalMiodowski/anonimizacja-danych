@@ -4,5 +4,17 @@ maxUploadSize = 1000  # MB, domyślnie Streamlit przyjmuje tylko 200 MB
 [browser]
 gatherUsageStats = false
 
+[client]
+toolbarMode = "viewer"
+
 [theme]
+base = "light"
 primaryColor = "#2e7d6b"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f6f5"
+textColor = "#1d2b27"
+borderColor = "#dfe6e3"
+baseRadius = "medium"
+
+[theme.sidebar]
+backgroundColor = "#eef4f2"
