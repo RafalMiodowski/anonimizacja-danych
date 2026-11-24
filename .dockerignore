@@ -1,0 +1,15 @@
+# Do obrazu trafia tylko to, co potrzebne do uruchomienia aplikacji.
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+.venv/
+.vscode/
+.pytest_tmp/
+**/__pycache__/
+*.pyc
+tests/
+wyniki/
+scripts/
+data/*
+!data/przyklad.csv

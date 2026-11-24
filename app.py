@@ -157,6 +157,10 @@ if page == "1. Dane":
             st.success(f"Gotowe. Zbiór uczący: {len(p['train'])}, "
                        f"kontrolny: {len(p['holdout'])}.")
             st.json(p["raport"])
+        if len(p["holdout"]) < MIN_ATTACK_RECORDS:
+            st.warning(f"Zbiór kontrolny ma mniej niż {MIN_ATTACK_RECORDS} rekordów. "
+                        "Atak MIA nie zostanie policzony, a DCR kontrolne będzie mało "
+                        "dokładne. Zmniejsz udział zbioru uczącego albo użyj większego pliku.")
 
 # ---------- 2. Generowanie ----------
 elif page == "2. Generowanie":
@@ -257,8 +261,8 @@ else:
         c1.metric("DCR syntetyczne / kontrolne",
                   f"{priv['DCR_syntetyczne']:.3f} / {priv['DCR_kontrolne']:.3f}")
         c2.metric("Kopie", f"{priv['kopie_proc']:.1f}%")
-        c3.metric("AUC ataku MIA", f"{priv['MIA_AUC']:.3f}")
-        c4.metric("Dokładność ataku MIA", f"{priv['MIA_dokladnosc']:.3f}")
+        c3.metric("AUC ataku MIA", f"{priv['MIA_AUC']:.3f}".replace("nan", "–"))
+        c4.metric("Dokładność ataku MIA", f"{priv['MIA_dokladnosc']:.3f}".replace("nan", "–"))
 
         st.download_button("Pobierz dane syntetyczne",
                            r["dane"].to_csv(index=False).encode("utf-8-sig"),
