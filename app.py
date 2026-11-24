@@ -334,7 +334,7 @@ elif state.page == "generowanie":
         params = {}
         with st.expander("Parametry"):
             distribution = st.selectbox("Gaussian Copula – rozkład",
-                                        ["beta", "norm", "uniform", "truncnorm"],
+                                        ["beta", "norm", "uniform", "truncnorm", "gamma", "gaussian_kde"],
                                         key="gc_distribution")
             params["Gaussian Copula"] = {"default_distribution": distribution}
             for name in ["CTGAN", "TVAE"]:
