@@ -95,7 +95,7 @@ zapisywać.
 python -m pytest
 ```
 
-Jest 34 testów. Sprawdzają wczytywanie i czyszczenie danych, trzy algorytmy,
+Jest 40 testów. Sprawdzają wczytywanie i czyszczenie danych, trzy algorytmy,
 miary podobieństwa i prywatności, zapis wyników oraz interfejs. Nie potrzebują
 internetu ani prawdziwych danych.
 
