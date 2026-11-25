@@ -114,11 +114,14 @@ Pliki CSV są w UTF-8 z BOM, więc Excel pokazuje polskie znaki. Separatorem jes
 przecinek, dlatego w polskim Excelu plik otwieramy przez Dane → Z pliku
 tekstowego/CSV.
 
-## Powtarzalność
+## Odtwarzalność
 
-To samo ziarno, te same ustawienia i te same wersje bibliotek dają ten sam
-wynik. Na karcie graficznej CTGAN i TVAE mogą dać minimalnie inne liczby,
-bo część obliczeń PyTorch na GPU nie jest w pełni powtarzalna.
+To samo ziarno i te same ustawienia w tym samym środowisku (np. w obrazie Dockera)
+dają za każdym razem identyczne wyniki. Gaussian Copula daje identyczne wyniki także
+na innych komputerach. Wyniki CTGAN i TVAE mogą się nieznacznie różnić między
+środowiskami (np. Windows i Docker), bo korzystają z różnych bibliotek obliczeniowych,
+ale wnioski z porównania pozostają te same. Na karcie graficznej (GPU) CTGAN i TVAE
+mogą się różnić także między kolejnymi uruchomieniami.
 
 ## Pliki projektu
 
