@@ -23,8 +23,8 @@ ALGORITHMS = {
 # Parametry domyślne. Użytkownik może je zmienić w interfejsie.
 DEFAULT_PARAMS = {
     "Gaussian Copula": {"default_distribution": "beta"},
-    "CTGAN": {"epochs": 300, "batch_size": 500, "enable_gpu": True},
-        "TVAE": {"epochs": 300, "batch_size": 500, "enable_gpu": True},
+    "CTGAN": {"epochs": 300, "batch_size": 500, "enable_gpu": False},
+        "TVAE": {"epochs": 300, "batch_size": 500, "enable_gpu": False},
 }
 
 
