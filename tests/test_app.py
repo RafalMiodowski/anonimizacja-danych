@@ -79,14 +79,13 @@ def test_generation_saves_results_on_cpu(tmp_path, monkeypatch):
     # CTGAN i TVAE zawsze liczą na procesorze
     assert not settings["parametry"]["CTGAN"]["enable_gpu"]
     assert not settings["parametry"]["TVAE"]["enable_gpu"]
-    assert len(app.metric) == 8  # 4 przy danych i 4 przy prywatności
+    assert len(app.metric) == 4  # kafelki po przygotowaniu danych
 
 
-def test_results_chart_for_every_column(tmp_path, monkeypatch):
+def test_results_show_test_for_every_column(tmp_path, monkeypatch):
     app = generated_app(tmp_path, monkeypatch)
-    for column in app.session_state["prepared"]["types"]:
-        app.selectbox(key="wynik_kolumna").set_value(column).run(timeout=60)
-        assert not app.exception
+    tests = app.dataframe[-1].value  # ostatnia tabela na stronie: testy rozkładów
+    assert list(tests["kolumna"]) == list(app.session_state["prepared"]["types"])
 
 
 def test_preparing_again_and_reset_clear_results(tmp_path, monkeypatch):

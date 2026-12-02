@@ -2,45 +2,17 @@
 
 import io
 
-import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import streamlit as st
 
-from synthanon.data import NUMERICAL, detect_column_types, detect_identifiers, load_csv
+from synthanon.data import detect_column_types, detect_identifiers, load_csv
 from synthanon.experiment import comparison_table, evaluate_algorithm, prepare, save_results
 from synthanon.generators import ALGORITHMS, DEFAULT_PARAMS
 from synthanon.privacy import MIN_ATTACK_RECORDS
 
 MAX_SEED = 2**32 - 1  # największe ziarno, które przyjmują numpy i scikit-learn
 CTGAN_PAC = 10  # CTGAN wymaga rozmiaru batcha podzielnego przez tę liczbę
-MAX_BARS = 20  # na wykresie kategorii pokazujemy tyle najczęstszych
-REAL_COLOR, SYNTH_COLOR = "#2e7d6b", "#e8964a"  # kolory danych na wykresach
 GC_DISTRIBUTIONS = ["beta", "norm", "truncnorm", "uniform", "gamma", "gaussian_kde"]
-
-EXPLANATION = """
-**Algorytmy**
-- Gaussian Copula – model statystyczny, osobno modeluje rozkład każdej kolumny,
-  a zależności między kolumnami opisuje kopułą Gaussa.
-- CTGAN – sieć GAN. Generator tworzy rekordy, a dyskryminator próbuje odróżnić je od prawdziwych.
-- TVAE – autoenkoder wariacyjny. Uczy się kompresować i odtwarzać rekordy,
-  nowe rekordy powstają z losowych wektorów.
-
-**Podobieństwo**
-- KS – różnica rozkładów kolumny liczbowej (0 = takie same).
-- Chi-kwadrat – porównanie proporcji kategorii. Kolumna jest zgodna, gdy p > 0,05.
-- Różnica korelacji – średnia różnica korelacji Pearsona między kolumnami liczbowymi.
-
-**Prywatność**
-- DCR – odległość rekordu syntetycznego od najbliższego rekordu uczącego.
-  Porównujemy ją z tą samą odległością dla zbioru kontrolnego. Jeśli syntetyczne
-  są dużo bliżej, model kopiuje dane.
-- Kopie – ile rekordów syntetycznych jest identycznych z uczącymi.
-- AUC ataku MIA – jak dobrze atakujący odgaduje, czy osoba była w danych uczących.
-  0,5 to zgadywanie (dobrze), 1 to pełny sukces ataku (źle).
-- Dokładność ataku MIA – odsetek trafnych odpowiedzi atakującego.
-  0,5 to zgadywanie (dobrze), 1 to same trafienia (źle).
-"""
 
 st.set_page_config(page_title="Synth-anon", page_icon=":material/shield_person:",
                    layout="wide")
@@ -75,40 +47,6 @@ def reset_app():
     state.resets = resets  # nowy klucz czyści też pole wyboru pliku
 
 
-def comparison_chart(real: pd.Series, synth: pd.Series, numeric: bool):
-    """Wykres rozkładu kolumny w danych rzeczywistych i syntetycznych."""
-    fig, ax = plt.subplots(figsize=(7, 3))
-    if numeric:
-        real, synth = real.dropna(), synth.dropna()
-        both = pd.concat([real, synth])
-        bins = 30
-        if len(both) and (both % 1 == 0).all():
-            # Liczby całkowite: każdy słupek obejmuje tyle samo wartości,
-            # inaczej niektóre słupki byłyby sztucznie wyższe.
-            width = max(1, int(np.ceil((both.max() - both.min() + 1) / 30)))
-            bins = np.arange(both.min(), both.max() + width + 1, width) - 0.5
-        ax.hist([real, synth], bins=bins, color=[REAL_COLOR, SYNTH_COLOR],
-                label=["rzeczywiste", "syntetyczne"])
-        ax.set_ylabel("liczba rekordów")
-    else:
-        counts = pd.DataFrame({
-            "rzeczywiste": real.astype(str).value_counts(normalize=True),
-            "syntetyczne": synth.astype(str).value_counts(normalize=True),
-        }).fillna(0).sort_values("rzeczywiste", ascending=False)
-        if len(counts) > MAX_BARS:
-            st.caption(f"Pokazano {MAX_BARS} najczęstszych z {len(counts)} kategorii.")
-            counts = counts.head(MAX_BARS)
-        counts.plot.bar(ax=ax, color=[REAL_COLOR, SYNTH_COLOR],
-                        rot=0 if len(counts) <= 5 else 45)
-        ax.set_ylabel("udział")
-    ax.set_xlabel(real.name)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
-    fig.tight_layout()
-    st.pyplot(fig, width="content")
-    plt.close(fig)  # bez tego każdy wykres zostaje w pamięci
-
-
 if state.get("reset_requested"):
     reset_app()
 
@@ -117,8 +55,6 @@ with st.container(horizontal=True, vertical_alignment="center"):
     st.title("Synth-anon", icon=":material/shield_person:", anchor=False)
     st.button("Zacznij od nowa", icon=":material/restart_alt:", key="reset",
               on_click=request_reset)
-st.caption("Anonimizacja danych tabelarycznych za pomocą danych syntetycznych. "
-           "Dane nie opuszczają tego komputera.")
 
 # ---------- 1. Dane ----------
 with st.container(border=True):
@@ -142,11 +78,6 @@ with st.container(border=True):
     types_tab.dataframe(pd.DataFrame({"kolumna": list(types), "typ": list(types.values())}),
                         hide_index=True)
 
-    if suggested:
-        st.markdown("Proponowane do usunięcia: " + ", ".join(
-            f"`{col}` ({reason})" for col, reason in suggested.items()))
-    else:
-        st.caption("Nie znaleziono kolumn z identyfikatorami.")
     drop = st.multiselect("Kolumny do usunięcia", list(df.columns), default=list(suggested))
     c1, c2, c3 = st.columns(3)
     train_pct = c1.slider("Zbiór uczący [%]", 50, 90, 70, step=5, key="train_pct",
@@ -183,11 +114,10 @@ with st.container(border=True):
 # ---------- 2. Generowanie ----------
 with st.container(border=True):
     st.subheader(":material/model_training: 2. Generowanie", anchor=False)
-    st.caption("Wybierz algorytmy. CTGAN i TVAE uczą się dłużej niż Gaussian Copula.")
     chosen = st.multiselect("Algorytmy", list(ALGORITHMS), default=list(ALGORITHMS),
                             key="algorithms")
     params = {}
-    with st.expander("Parametry (domyślnie wartości biblioteki SDV)"):
+    with st.expander("Parametry"):
         distribution = st.selectbox("Gaussian Copula – rozkład", GC_DISTRIBUTIONS,
                                     key="gc_distribution")
         params["Gaussian Copula"] = {"default_distribution": distribution}
@@ -240,31 +170,9 @@ with st.container(border=True):
     st.caption("Porównanie algorytmów pod względem podobieństwa i prywatności.")
     st.dataframe(state.table.style.format("{:.3f}", na_rep="–"))
 
-    c1, c2 = st.columns(2)
-    name = c1.selectbox("Algorytm", list(state.results), key="wynik_algorytm")
-    column = c2.selectbox("Kolumna", list(p["types"]), key="wynik_kolumna")
-    r = state.results[name]
-
-    similarity_tab, privacy_tab, help_tab = st.tabs(["Podobieństwo", "Prywatność",
-                                                     "Opis miar"])
-    with similarity_tab:
-        chart_col, tests_col = st.columns([3, 2])
-        with chart_col:
-            comparison_chart(p["train"][column], r["dane"][column],
-                             p["types"][column] == NUMERICAL)
-        with tests_col:
-            tests = r["podobienstwo"]["testy"].style.format(
-                {"statystyka": "{:.4f}", "p": lambda v: "<0.0001" if v < 0.0001 else f"{v:.4f}"},
-                na_rep="–")
-            st.dataframe(tests, hide_index=True)
-    with privacy_tab:
-        priv = r["prywatnosc"]
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("DCR syntetyczne / kontrolne",
-                  f"{priv['DCR_syntetyczne']:.3f} / {priv['DCR_kontrolne']:.3f}", border=True)
-        c2.metric("Kopie", f"{priv['kopie_proc']:.1f}%", border=True)
-        c3.metric("AUC ataku MIA", f"{priv['MIA_AUC']:.3f}".replace("nan", "–"), border=True)
-        c4.metric("Dokładność ataku MIA",
-                  f"{priv['MIA_dokladnosc']:.3f}".replace("nan", "–"), border=True)
-    with help_tab:
-        st.markdown(EXPLANATION)
+    name = st.selectbox("Algorytm", list(state.results), key="wynik_algorytm")
+    st.markdown("**Testy rozkładów kolumn**")
+    tests = state.results[name]["podobienstwo"]["testy"].style.format(
+        {"statystyka": "{:.4f}", "p": lambda v: "<0.0001" if v < 0.0001 else f"{v:.4f}"},
+        na_rep="–")
+    st.dataframe(tests, hide_index=True)

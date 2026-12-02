@@ -45,10 +45,6 @@ def build_metadata(df: pd.DataFrame, types: dict) -> Metadata:
 
 
 def train_and_generate(name: str, train: pd.DataFrame, types: dict, params: dict | None = None, seed: int = 42) -> tuple:
-    """Uczy wybrany algorytm na zbiorze uczącym i generuje tyle samo rekordów.
-
-    Zwraca dane syntetyczne i czas trenowania w sekundach.
-    """
     all_params = dict(DEFAULT_PARAMS[name])
     all_params.update(params or {})
     set_seed(seed)
@@ -57,10 +53,11 @@ def train_and_generate(name: str, train: pd.DataFrame, types: dict, params: dict
     start = time.perf_counter()
     model.fit({TABLE: train})
     fit_seconds = time.perf_counter() - start
-    # SDV generuje rekordy z własnym, stałym ziarnem. Podajemy mu nasze.
     model._set_random_state(seed)
 
     synthetic = model.sample(num_rows=len(train))
-    if isinstance(synthetic, dict):  # SDV 2.x zwraca słownik tabel
+    if isinstance(synthetic, dict): 
         synthetic = synthetic[TABLE]
     return synthetic[list(train.columns)], fit_seconds
+
+

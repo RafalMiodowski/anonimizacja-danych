@@ -50,11 +50,6 @@ def nearest_distances(points: np.ndarray, data: np.ndarray, k: int = 1) -> np.nd
 
 
 def dcr(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: dict) -> dict:
-    """Odległość do najbliższego rekordu (DCR).
-
-    Porównujemy, jak blisko rekordów uczących leżą rekordy syntetyczne
-    i dla porównania rekordy kontrolne, których model nie widział.
-    """
     tr, sy, ho = encode([train, synth, holdout], types, train)
     d_synth = nearest_distances(sy, tr)[:, 0]
     d_holdout = nearest_distances(ho, tr)[:, 0]
@@ -69,13 +64,7 @@ def dcr(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, types: 
 
 def membership_attack(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame,
                       types: dict, seed: int = 42) -> dict:
-    """Symulowany atak wnioskowania o przynależności rekordu do zbioru (MIA).
-
-    Atakujący ma dane syntetyczne i rekordy, o które pyta. Dla każdego rekordu
-    liczy odległość do najbliższego rekordu syntetycznego i średnią do 5
-    najbliższych. Las losowy uczy się na tej podstawie odróżniać rekordy, które
-    były w zbiorze uczącym (członkowie), od rekordów kontrolnych.
-    """
+    
     n = min(len(holdout), len(train), 2000)
     if n < MIN_ATTACK_RECORDS:  # za mało rekordów, żeby wynik coś znaczył
         return {"MIA_AUC": float("nan"), "MIA_dokladnosc": float("nan")}
