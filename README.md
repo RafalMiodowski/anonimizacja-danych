@@ -1,4 +1,4 @@
-# Anonimizacja danych przez generowanie danych syntetycznych# Synth-anon
+# Anonimizacja danych przez generowanie danych syntetycznych Synth-anon
 
 Aplikacja do anonimizacji danych tabelarycznych. Na podstawie prawdziwych danych
 tworzy dane syntetyczne trzema algorytmami: Gaussian Copula, CTGAN i TVAE
