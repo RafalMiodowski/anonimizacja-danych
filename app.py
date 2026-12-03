@@ -175,4 +175,4 @@ with st.container(border=True):
     tests = state.results[name]["podobienstwo"]["testy"].style.format(
         {"statystyka": "{:.4f}", "p": lambda v: "<0.0001" if v < 0.0001 else f"{v:.4f}"},
         na_rep="–")
-    st.dataframe(tests, hide_index=True)
+    st.dataframe(tests, hide_index=True, height=35 * (len(state.results[name]["podobienstwo"]["testy"]) + 1) + 3)
