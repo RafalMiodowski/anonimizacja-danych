@@ -1,34 +1,39 @@
-# Anonimizacja danych przez generowanie danych syntetycznych Synth-anon
+# Synth-anon
 
 Aplikacja do anonimizacji danych tabelarycznych. Na podstawie prawdziwych danych
-tworzy dane syntetyczne trzema algorytmami: Gaussian Copula, CTGAN i TVAE
-(biblioteka SDV). Potem sprawdza, jak bardzo dane syntetyczne są podobne do
-prawdziwych i czy chronią prywatność.
+tworzy dane syntetyczne trzema algorytmami z biblioteki SDV: Gaussian Copula,
+CTGAN i TVAE. Następnie sprawdza, na ile dane syntetyczne przypominają prawdziwe
+i czy chronią prywatność osób, których dotyczą.
 
 Projekt powstał w ramach pracy inżynierskiej „Implementacja systemu do
 anonimizacji danych przy użyciu algorytmów generowania danych syntetycznych”.
 
 ## Jak działa
 
-Aplikacja ma trzy kroki.
+Aplikacja to jedna strona w przeglądarce, podzielona na trzy karty. Kolejna karta
+pojawia się dopiero po wykonaniu poprzedniego kroku.
 
-1. Dane. Wczytujemy plik CSV. Aplikacja rozpoznaje typy kolumn i zaznacza
-   kolumny, po których można rozpoznać osobę (np. imię, PESEL, numer klienta).
-   Usuwa puste kolumny, puste wiersze i duplikaty. Dzieli dane na zbiór uczący
+1. Dane. Wczytujemy plik CSV. Aplikacja rozpoznaje typy kolumn i zaznacza te,
+   po których można rozpoznać osobę, np. imię, PESEL albo numer klienta. Listę
+   można zmienić. Po kliknięciu „Przygotuj dane” aplikacja usuwa wybrane kolumny,
+   puste kolumny, puste wiersze i duplikaty, a potem dzieli dane na zbiór uczący
    i kontrolny.
-2. Generowanie. Wybrane algorytmy uczą się na zbiorze uczącym i tworzą tyle samo
-   nowych rekordów. Parametry można zmienić.
-3. Wyniki. Tabela porównuje algorytmy.
-   Podobieństwo mierzą test Kołmogorowa-Smirnowa, test chi-kwadrat i różnica
-   korelacji. Prywatność mierzą odległość do najbliższego rekordu (DCR),
-   odsetek kopii i symulowany atak wnioskowania o przynależności (MIA).
+2. Generowanie. Wybieramy algorytmy. Każdy uczy się na zbiorze uczącym i tworzy
+   tyle samo nowych rekordów. Parametry domyślne można zmienić w sekcji
+   „Parametry”.
+3. Wyniki. Tabela porównuje algorytmy. Podobieństwo mierzą test
+   Kołmogorowa-Smirnowa, test chi-kwadrat i różnica korelacji. Prywatność mierzą
+   odległość do najbliższego rekordu (DCR), odsetek kopii i symulowany atak
+   wnioskowania o przynależności (MIA). Pod tabelą można wybrać algorytm
+   i zobaczyć wynik testu dla każdej kolumny.
 
-Wyniki zapisują się same w folderze `wyniki/`.
+Przycisk „Zacznij od nowa” czyści wczytany plik, ustawienia i wyniki.
+Wszystkie wyniki zapisują się same w folderze `wyniki/`.
 
 ## Wymagania
 
-Potrzebny jest Python 3.13. Karta graficzna NVIDIA nie jest wymagana,
-ale przyspiesza CTGAN i TVAE. Można też użyć Dockera (opis niżej).
+Potrzebny jest Python 3.13. Obliczenia odbywają się na procesorze, karta
+graficzna nie jest potrzebna. Zamiast instalacji można użyć Dockera (opis niżej).
 
 ## Instalacja
 
@@ -42,27 +47,9 @@ python -m pip install -r requirements-dev.txt
 
 Na Linuksie środowisko aktywujemy poleceniem `source .venv/bin/activate`.
 
-### Karta graficzna
-
-Zwykła instalacja liczy na procesorze. Żeby liczyć na karcie NVIDIA,
-najpierw instalujemy PyTorch z obsługą CUDA, a dopiero potem resztę:
-
-```
-python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
-python -m pip install -r requirements-dev.txt
-```
-
-Sprawdzenie:
-
-```
-python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
-```
-
-Jeśli wyjdzie `2.11.0+cu128 True`, karta działa.
-
 ## Uruchomienie
 
-Aplikację uruchamiamy z folderu projektu, bo tam tworzy się folder `wyniki/`:
+Aplikację uruchamiamy z folderu projektu, bo tam powstaje folder `wyniki/`:
 
 ```
 python -m streamlit run app.py
@@ -71,21 +58,21 @@ python -m streamlit run app.py
 Aplikacja otworzy się w przeglądarce pod adresem http://localhost:8501.
 Dane nie są nigdzie wysyłane, wszystko liczy się na tym komputerze.
 
-Na początek można użyć pliku `data/przyklad.csv`. Jest w nim 2000 wymyślonych
-osób. Kolumny `imie` i `pesel` aplikacja zaproponuje do usunięcia.
+Na początek można użyć pliku `data/przyklad.csv` z danymi 2000 wymyślonych osób.
+Aplikacja zaproponuje w nim do usunięcia kolumny `imie` i `pesel`.
 
 ## Docker
 
-Trzeba mieć zainstalowany Docker Desktop. Obraz liczy na procesorze.
+Trzeba mieć zainstalowany Docker Desktop.
 
 ```
 docker build -t synth-anon .
 docker run --rm -p 8501:8501 -v "${PWD}/wyniki:/app/wyniki" synth-anon
 ```
 
-Aplikacja działa pod adresem http://localhost:8501, a wyniki trafiają do folderu
-`wyniki/` na dysku. Polecenia są dla PowerShella. W zwykłym wierszu poleceń
-Windows zamiast `${PWD}` wpisujemy `%cd%`. Na Linuksie trzeba najpierw utworzyć
+Aplikacja działa wtedy pod adresem http://localhost:8501, a wyniki trafiają do
+folderu `wyniki/` na dysku. Polecenia są dla PowerShella. W zwykłym wierszu
+poleceń Windows zamiast `${PWD}` wpisujemy `%cd%`. Na Linuksie najpierw tworzymy
 folder poleceniem `mkdir -p wyniki`, inaczej aplikacja nie będzie mogła do niego
 zapisywać.
 
@@ -95,7 +82,7 @@ zapisywać.
 python -m pytest
 ```
 
-Jest 40 testów. Sprawdzają wczytywanie i czyszczenie danych, trzy algorytmy,
+Testów jest 40. Sprawdzają wczytywanie i czyszczenie danych, trzy algorytmy,
 miary podobieństwa i prywatności, zapis wyników oraz interfejs. Nie potrzebują
 internetu ani prawdziwych danych.
 
@@ -110,18 +97,18 @@ W środku są:
 - `metryki.json` – te same miary w formacie JSON,
 - `ustawienia.json` – plik, algorytmy, parametry, ziarno, wersje bibliotek i sprzęt.
 
-Pliki CSV są w UTF-8 z BOM, więc Excel pokazuje polskie znaki. Separatorem jest
-przecinek, dlatego w polskim Excelu plik otwieramy przez Dane → Z pliku
-tekstowego/CSV.
+Pliki CSV są zapisane w UTF-8 z BOM, więc Excel poprawnie pokazuje polskie znaki.
+Separatorem jest przecinek, dlatego w polskim Excelu plik najlepiej otworzyć przez
+Dane → Z pliku tekstowego/CSV.
 
 ## Odtwarzalność
 
-To samo ziarno i te same ustawienia w tym samym środowisku (np. w obrazie Dockera)
-dają za każdym razem identyczne wyniki. Gaussian Copula daje identyczne wyniki także
-na innych komputerach. Wyniki CTGAN i TVAE mogą się nieznacznie różnić między
-środowiskami (np. Windows i Docker), bo korzystają z różnych bibliotek obliczeniowych,
-ale wnioski z porównania pozostają te same. Na karcie graficznej (GPU) CTGAN i TVAE
-mogą się różnić także między kolejnymi uruchomieniami.
+To samo ziarno i te same ustawienia w tym samym środowisku dają za każdym razem
+identyczne wyniki. Gaussian Copula daje identyczne wyniki także na innych
+komputerach. Wyniki CTGAN i TVAE mogą się między środowiskami (np. Windows
+i Docker) nieznacznie różnić, bo sieci neuronowe korzystają z bibliotek
+obliczeniowych zależnych od systemu. Wnioski z porównania algorytmów pozostają
+te same.
 
 ## Pliki projektu
 
